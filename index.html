@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Picanha Dash: Ultimate Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        body { margin: 0; background: #220000; overflow: hidden; font-family: 'Press Start 2P', cursive; touch-action: none; user-select: none; }
+        
+        .screen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; background: rgba(30, 0, 0, 0.90); z-index: 200; backdrop-filter: blur(10px); text-align: center; justify-content: center; overflow-y: auto; overflow-x: hidden; }
+        .hidden { display: none !important; }
+        
+        #startScreen { justify-content: flex-start; padding-top: 5vh; }
+        #pauseScreen { justify-content: center; }
+        
+        h1 { color: #ffffff; text-shadow: 0 0 15px #ff0000, 4px 4px 0 #880000; font-size: 32px; line-height: 1.3; padding: 0 15px; margin: 0; z-index: 10; }
+        h2 { color: #ffffff; font-size: 11px; margin: 10px 0 15px 0; line-height: 1.4; text-shadow: 0 0 5px #ff0000; z-index: 10; }
+        .highlight { color: #ffffff; text-shadow: 0 0 10px #ff0000; font-size: 14px;}
+        
+        .top-subtitle { color: #ffaa00; font-size: 14px; margin-bottom: 15px; text-shadow: 0 0 10px #ffaa00; z-index: 10; animation: blink 2s infinite; padding: 0 10px; line-height: 1.4; }
+        
+        .play-btn { background: #cc0000; color: white; border: 3px solid #ffffff; padding: 15px 25px; font-family: 'Press Start 2P', cursive; font-size: 14px; border-radius: 12px; box-shadow: 0 0 20px rgba(255, 0, 0, 0.8); cursor: pointer; transition: transform 0.1s; pointer-events: auto; z-index: 10; margin-top: 10px; margin-bottom: 20px; }
+        .play-btn:active { transform: scale(0.9); box-shadow: 0 0 10px rgba(255, 0, 0, 0.4); }
+
+        /* TELA DE GAME OVER AJUSTADA - Caixa de pontos mais pra cima */
+        #gameOverScreen { justify-content: flex-start; padding-top: 15vh; box-sizing: border-box; }
+        .game-over-stats { background: rgba(255, 0, 0, 0.15); border: 2px solid #ff0000; border-radius: 15px; padding: 25px 10px; width: 80%; box-shadow: 0 0 20px rgba(255, 0, 0, 0.4); margin-top: 30px; }
+
+        #gameUI { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 10; pointer-events: none; display: flex; justify-content: space-between; align-items: flex-start; padding: 20px; box-sizing: border-box; }
+        .hud-box { background: rgba(150, 0, 0, 0.3); border: 2px solid #ff0000; border-radius: 10px; padding: 12px; color: white; text-align: center; box-shadow: 0 0 15px rgba(255, 0, 0, 0.5); backdrop-filter: blur(5px); }
+        
+        #levelDisplay { font-size: 16px; margin-top: 5px; color: #ffffff; text-shadow: 0 0 10px #ff0000; }
+        #scoreDisplay { font-size: 24px; color: #ffffff; text-shadow: 0 0 15px #ff0000; margin-bottom: 5px; }
+        #highScoreDisplay { color: #ffcccc; font-size: 8px; }
+
+        #pauseBtn { width: 45px; height: 45px; display: flex; justify-content: center; align-items: center; font-size: 20px; cursor: pointer; pointer-events: auto; background: rgba(255, 0, 0, 0.2); border: 2px solid #ff0000; border-radius: 10px; box-shadow: 0 0 15px rgba(255, 0, 0, 0.5); color: #fff; }
+        #pauseBtn:active { transform: scale(0.9); }
+
+        #cachacaAlert { position: absolute; top: 120px; left: 0; width: 100%; text-align: center; color: #ffffff; font-size: 18px; text-shadow: 0 0 20px #ff0000; pointer-events: none; z-index: 15; animation: blink 0.2s infinite; }
+        
+        @keyframes pulseAlert { 0% { transform: scale(1); } 100% { transform: scale(1.2); } }
+        #multiplierDisplay { position: absolute; top: 90px; right: 20px; font-size: 28px; color: #ffeb3b; text-shadow: 0 0 15px #ff0000, 2px 2px 0 #000; z-index: 15; animation: pulseAlert 0.4s infinite alternate; }
+
+        @keyframes pulseCount { 0% { transform: scale(1.5); opacity: 0.8; } 50% { transform: scale(2.5); opacity: 1; } 100% { transform: scale(1.5); opacity: 0.8; } }
+        #countdownAlert { position: absolute; top: 35%; left: 0; width: 100%; text-align: center; color: #ffeb3b; font-size: 60px; text-shadow: 0 0 30px #ff0000, 4px 4px 0 #000; pointer-events: none; z-index: 20; animation: pulseCount 0.5s infinite; }
+        
+        #warningAlert { position: absolute; top: 40%; left: 0; width: 100%; text-align: center; color: #ffffff; font-size: 22px; line-height: 1.5; text-shadow: 0 0 25px #ff0000, 3px 3px 0 #000; pointer-events: none; z-index: 20; animation: blink 0.15s infinite; }
+
+        @keyframes blink { 0% { opacity: 1; } 50% { opacity: 0; } 100% { opacity: 1; } }
+
+        canvas { display: block; background: #110000; }
+
+        /* INSTRUÇÕES E RANKING NO MENU */
+        .instructions-panel { background: rgba(150, 0, 0, 0.3); border: 2px solid #ff0000; border-radius: 15px; padding: 15px; margin: 10px 0; box-shadow: 0 0 20px rgba(255, 0, 0, 0.5); z-index: 10; display: flex; flex-direction: column; align-items: center; width: 85%; max-width: 300px; backdrop-filter: blur(5px); }
+        .instructions-panel p { color: #ffd700; font-size: 12px; margin: 0 0 10px 0; text-shadow: 0 0 10px #ffd700; animation: blink 1.5s infinite; }
+        .instruction-icons { color: #fff; font-size: 11px; line-height: 2; text-align: left; text-shadow: 0 0 5px #ff0000; width: 100%; padding-left: 10px;}
+        
+        .icon-img { width: 20px; height: 20px; vertical-align: middle; margin-left: 5px; object-fit: cover; }
+        .icon-enemy { border-radius: 5px; border: 1px solid #ff0000; box-shadow: 0 0 5px #ff0000; }
+
+        /* SISTEMA DE LOGIN E RANKING */
+        #loginArea { z-index: 10; display: flex; flex-direction: column; align-items: center; margin-top: 10px; width: 100%; }
+        #playerNameInput { padding: 15px; border-radius: 10px; border: 2px solid #ff0000; background: rgba(0,0,0,0.7); color: #fff; font-family: 'Press Start 2P', cursive; font-size: 12px; text-align: center; outline: none; margin-bottom: 15px; width: 80%; max-width: 280px; box-shadow: 0 0 15px rgba(255,0,0,0.3); }
+        #playerNameInput::placeholder { color: rgba(255,255,255,0.5); }
+        
+        #playArea { z-index: 10; display: flex; flex-direction: column; align-items: center; width: 100%; }
+        
+        .ranking-panel { background: rgba(0, 0, 0, 0.7); border: 2px solid #ffd700; border-radius: 12px; padding: 15px; margin-bottom: 10px; width: 85%; max-width: 300px; box-shadow: 0 0 15px rgba(255, 215, 0, 0.4); }
+        .ranking-panel h3 { color: #ffd700; font-size: 12px; text-align: center; margin: 0 0 15px 0; text-shadow: 0 0 10px #ffd700; }
+        .ranking-list { list-style: none; padding: 0; margin: 0; color: #fff; font-size: 10px; line-height: 2; text-align: left; }
+        .ranking-list li { display: flex; justify-content: space-between; border-bottom: 1px dashed rgba(255,255,255,0.2); padding-bottom: 5px; margin-bottom: 5px; }
+        .ranking-list li span:last-child { color: #39ff14; text-shadow: 0 0 5px #39ff14; }
+
+        #rainContainer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; z-index: 1; }
+        .falling-item { position: absolute; top: -60px; animation: fall linear infinite; opacity: 0.5; }
+        @keyframes fall { 0% { transform: translateY(-50px) rotate(0deg); } 100% { transform: translateY(110vh) rotate(360deg); } }
+
+        .skip-ring { width: 70px; height: 70px; border-radius: 50%; background: conic-gradient(#39ff14 0%, #333 0%); cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 15px rgba(57, 255, 20, 0.4); pointer-events: auto; }
+        .skip-inner { width: 56px; height: 56px; background: #220000; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 10px; }
+    </style>
+</head>
+<body>
+
+    <div id="startScreen" class="screen">
+        <div id="rainContainer"></div> 
+        
+        <h3 class="top-subtitle">EM BUSCA DA PICANHA PERDIDA!</h3>
+        <h1>PICANHA<br>DASH</h1>
+        <h2>MODO COMPANHEIRO</h2>
+        
+        <div class="instructions-panel">
+            <div class="instruction-icons">
+                ✅ PEGUE: <img src="picanha.png" class="icon-img"> <img src="cachaca.png" class="icon-img"><br>
+                <div style="margin-top: 10px;">❌ DESVIE: <img src="bolsonaro.png" class="icon-img icon-enemy"></div>
+            </div>
+        </div>
+
+        <div id="loginArea">
+            <input type="text" id="playerNameInput" placeholder="SEU NICKNAME" maxlength="12">
+            <button class="play-btn" id="saveNameBtn">SALVAR E ENTRAR</button>
+        </div>
+
+        <div id="playArea" class="hidden">
+            <p style="color: #fff; font-size: 10px; margin: 0 0 10px 0; z-index: 10;">JOGADOR: <span id="displayPlayerName" style="color: #39ff14;"></span></p>
+            
+            <div class="ranking-panel">
+                <h3>🏆 TOP 5 GLOBAL 🏆</h3>
+                <ul class="ranking-list" id="rankingList">
+                    <li style="justify-content: center;">Conectando ao servidor...</li>
+                </ul>
+            </div>
+
+            <button class="play-btn" id="startBtn">JOGAR</button>
+        </div>
+    </div>
+
+    <div id="pauseScreen" class="screen hidden">
+        <h1 style="color: #ffffff; text-shadow: 0 0 20px #ff0000;">PAUSADO</h1>
+        <button class="play-btn" id="resumeBtn">CONTINUAR</button>
+    </div>
+
+    <div id="gameOverScreen" class="screen hidden">
+        
+        <div class="top-text" id="goTopText">
+            <h1 style="color: #ffffff; font-size: 28px; text-shadow: 0 0 15px #ff0000; margin-bottom: 20px;">FIM DE JOGO</h1>
+            <h1 id="deathMessage" style="color:#ffffff; text-shadow: 0 0 20px #ff0000; font-size: 18px;">PERDEU!<br><br>FAZ O L, PETISTA</h1>
+        </div>
+
+        <div id="lulaMessageContainer" class="hidden" style="display: flex; align-items: center; justify-content: center; gap: 15px; margin: 20px 0;">
+            <img src="lula.png" style="width: 70px; height: auto; filter: drop-shadow(0 0 10px rgba(57,255,20,0.5));">
+            <div style="color: #fff; font-size: 12px; text-shadow: 0 0 5px #fff; text-align: left; max-width: 150px; line-height: 1.5;">
+                O Lula tem um<br><span style="color:#39ff14; font-size: 14px;">recado</span><br>para você!
+            </div>
+        </div>
+
+        <div id="goMiddleArea" style="min-height: 80px; display: flex; align-items: center; justify-content: center; width: 100%; margin-top: 10px;">
+            <div id="skipContainer" class="skip-ring hidden">
+                <div class="skip-inner">SKIP</div>
+            </div>
+            <button class="play-btn" id="restartBtn">TENTAR DE NOVO</button>
+        </div>
+
+        <div class="game-over-stats" id="statsBox">
+            <h2 id="finalScore" class="highlight" style="font-size: 22px; margin: 10px 0;">PONTOS: 0</h2>
+            <h2 id="bestScoreMsg" style="font-size: 14px; color: #ffcccc;">RECORDE: 0</h2>
+        </div>
+    </div>
+
+    <div id="gameUI" class="hidden">
+        <div class="hud-box">NÍVEL<br><div id="levelDisplay">1</div></div>
+        <div class="hud-box">
+            <div id="scoreDisplay">0</div>
+            <div id="highScoreDisplay">TOP: 0</div>
+        </div>
+        <div id="pauseBtn">⏸️</div>
+        <div id="cachacaAlert" class="hidden">MODO 51 ATIVADO!</div>
+        <div id="multiplierDisplay" class="hidden">2X</div>
+        
+        <div id="countdownAlert" class="hidden">3</div>
+        <div id="warningAlert" class="hidden">CUIDADO COM O<br>BOLSONARO!</div>
+    </div>
+    
+    <canvas id="gameCanvas"></canvas>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-app.js";
+        import { getFirestore, doc, setDoc, getDoc, collection, query, orderBy, limit, getDocs } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-firestore.js";
+
+        // CHAVE DE CONEXÃO QUE VOCÊ ME MANDOU!
+        const firebaseConfig = {
+            apiKey: "AIzaSyB9IkZYqETV1X9a2utRi7-9GZASa3YOZC4",
+            authDomain: "picanhadash-50e36.firebaseapp.com",
+            projectId: "picanhadash-50e36",
+            storageBucket: "picanhadash-50e36.firebasestorage.app",
+            messagingSenderId: "451319387369",
+            appId: "1:451319387369:web:61186551259f445f054c78"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // VARIÁVEIS DE JOGO
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+
+        const startScreen = document.getElementById("startScreen");
+        const pauseScreen = document.getElementById("pauseScreen");
+        const gameOverScreen = document.getElementById("gameOverScreen");
+        const gameUI = document.getElementById("gameUI");
+        
+        const loginArea = document.getElementById("loginArea");
+        const playArea = document.getElementById("playArea");
+        const playerNameInput = document.getElementById("playerNameInput");
+        const displayPlayerName = document.getElementById("displayPlayerName");
+        const rankingList = document.getElementById("rankingList");
+
+        const scoreDisplay = document.getElementById("scoreDisplay");
+        const highScoreDisplay = document.getElementById("highScoreDisplay");
+        const levelDisplay = document.getElementById("levelDisplay");
+        const deathMessage = document.getElementById("deathMessage");
+        const cachacaAlert = document.getElementById("cachacaAlert");
+        const multiplierDisplay = document.getElementById("multiplierDisplay");
+        const countdownAlert = document.getElementById("countdownAlert");
+        const warningAlert = document.getElementById("warningAlert");
+        
+        const statsBox = document.getElementById("statsBox");
+        const restartBtn = document.getElementById("restartBtn");
+        const lulaMessageContainer = document.getElementById("lulaMessageContainer");
+        const skipContainer = document.getElementById("skipContainer");
+        const rainContainer = document.getElementById("rainContainer");
+        
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const numLanes = 5;
+        const roadWidth = canvas.width; 
+        const laneWidth = roadWidth / numLanes;
+
+        const imgLula = new Image(); imgLula.src = 'lula.png';
+        const imgLulaComendo = new Image(); imgLulaComendo.src = 'lula_comendo.png';
+        const imgLula51 = new Image(); imgLula51.src = 'lula51.png';
+        const imgPicanha = new Image(); imgPicanha.src = 'picanha.png';
+        const imgBolsonaro = new Image(); imgBolsonaro.src = 'bolsonaro.png';
+        const imgCachaca = new Image(); imgCachaca.src = 'cachaca.png';
+
+        const fxClick = new Audio('click.mp3');
+        const fxColeta = new Audio('coleta.mp3');
+        const bgMusic = new Audio('fundo.mp3');
+        const fxModo51 = new Audio('modo51.mp3'); 
+        const fxDerrota = new Audio('derrota.mp3');
+        const fxRecorde = new Audio('recorde.mp3');
+        
+        fxDerrota.volume = 0.2; 
+        fxRecorde.volume = 0.8; 
+        bgMusic.loop = true;
+        bgMusic.volume = 0.5; 
+        fxModo51.loop = false; 
+        fxModo51.volume = 0.7;
+
+        let score = 0;
+        let level = 1;
+        let gameActive = false;
+        let isPaused = false;
+        let speed = 3.5; 
+        let entities = [];
+        let frame = 0;
+        let cachacaCooldownFrames = 0; 
+        
+        // SISTEMA DE CONTA E RECORDE LOCAL
+        let playerName = localStorage.getItem('picanhaPlayerName');
+        let highScore = parseInt(localStorage.getItem('picanhaHighscore')) || 0;
+        highScoreDisplay.innerText = "TOP: " + highScore;
+
+        // INICIALIZAÇÃO DA TELA (Verifica se já tem conta)
+        if (playerName) {
+            loginArea.classList.add('hidden');
+            playArea.classList.remove('hidden');
+            displayPlayerName.innerText = playerName;
+            fetchRanking();
+        }
+
+        document.getElementById("saveNameBtn").addEventListener('click', () => {
+            let name = playerNameInput.value.trim().toUpperCase();
+            if(name.length > 0 && name.length <= 12) {
+                playerName = name;
+                localStorage.setItem('picanhaPlayerName', playerName);
+                loginArea.classList.add('hidden');
+                playArea.classList.remove('hidden');
+                displayPlayerName.innerText = playerName;
+                fetchRanking();
+            } else {
+                alert("Digite um nome válido (até 12 letras)!");
+            }
+        });
+
+        // PUXAR RANKING DO FIREBASE
+        async function fetchRanking() {
+            rankingList.innerHTML = "<li style='justify-content:center'>Carregando Ranking...</li>";
+            try {
+                const q = query(collection(db, "leaderboard"), orderBy("score", "desc"), limit(5));
+                const querySnapshot = await getDocs(q);
+                let html = "";
+                let rank = 1;
+                querySnapshot.forEach((doc) => {
+                    const data = doc.data();
+                    let isMe = (data.name === playerName) ? 'style="color:#ffd700; font-weight:bold;"' : '';
+                    html += `<li ${isMe}><span>#${rank} ${data.name}</span> <span>${data.score}</span></li>`;
+                    rank++;
+                });
+                rankingList.innerHTML = html || "<li style='justify-content:center'>Nenhum recorde ainda. Seja o primeiro!</li>";
+            } catch(e) {
+                console.error("Erro Ranking:", e);
+                rankingList.innerHTML = "<li style='justify-content:center; color:#ff0000;'>Erro ao carregar servidor.</li>";
+            }
+        }
+
+        // SALVAR RECORDE NO FIREBASE
+        async function saveGlobalScore(newScore) {
+            if(!playerName || newScore <= 0) return;
+            try {
+                const docRef = doc(db, "leaderboard", playerName);
+                const docSnap = await getDoc(docRef);
+                if (docSnap.exists()) {
+                    if (newScore > docSnap.data().score) {
+                        await setDoc(docRef, { name: playerName, score: newScore });
+                    }
+                } else {
+                    await setDoc(docRef, { name: playerName, score: newScore });
+                }
+            } catch(e) {
+                console.error("Erro Salvar:", e);
+            }
+        }
+
+        let tempoAnimacaoComendo = 0;
+        let isInvincible = false;
+        let isRecordScreen = false; 
+        let modo51EndingFrames = 0;
+
+        const player = { lane: 2, x: canvas.width/2, w: 75, h: 105, y: canvas.height - 190 };
+        let lastMoveTime = 0;
+
+        let rainInterval = setInterval(() => {
+            if (gameActive) return; 
+            const item = document.createElement('img');
+            item.src = Math.random() > 0.15 ? 'picanha.png' : 'cachaca.png';
+            item.classList.add('falling-item');
+            item.style.left = Math.random() * 90 + 'vw';
+            item.style.width = (Math.random() * 25 + 25) + 'px'; 
+            item.style.animationDuration = (Math.random() * 3 + 2) + 's'; 
+            if(imgPicanha.complete) rainContainer.appendChild(item);
+            setTimeout(() => { item.remove(); }, 5000); 
+        }, 350); 
+
+        function handleMove(clientX) {
+            if(!gameActive || isPaused) return;
+            let now = Date.now();
+            if(now - lastMoveTime < 100) return; 
+            lastMoveTime = now;
+            if(clientX < canvas.width / 2) { if(player.lane > 0) player.lane--; }
+            else { if(player.lane < numLanes - 1) player.lane++; }
+        }
+
+        window.addEventListener('pointerdown', (e) => {
+            if(e.target.id === 'pauseBtn' || e.target.tagName === 'BUTTON' || e.target.tagName === 'INPUT') return; 
+            handleMove(e.clientX);
+        });
+
+        fxRecorde.addEventListener('timeupdate', () => {
+            if (isRecordScreen && !fxRecorde.paused) {
+                let progress = (fxRecorde.currentTime / fxRecorde.duration) * 100;
+                if (!isNaN(progress)) {
+                    skipContainer.style.background = `conic-gradient(#39ff14 ${progress}%, #333 ${progress}%)`;
+                }
+            }
+        });
+
+        function skipRecord() {
+            if(!isRecordScreen) return;
+            isRecordScreen = false;
+            fxRecorde.pause(); 
+            skipContainer.classList.add("hidden");
+            restartBtn.classList.remove("hidden");
+        }
+
+        skipContainer.addEventListener('pointerdown', skipRecord);
+        fxRecorde.addEventListener('ended', skipRecord);
+
+        function resetAlerts() {
+            countdownAlert.classList.add("hidden");
+            warningAlert.classList.add("hidden");
+            cachacaAlert.classList.add("hidden");
+            multiplierDisplay.classList.add("hidden");
+        }
+
+        document.getElementById("startBtn").addEventListener("click", () => {
+            fxClick.play().catch(()=>{});
+            clearInterval(rainInterval); 
+            rainContainer.innerHTML = ''; 
+            
+            startScreen.classList.add("hidden");
+            gameUI.classList.remove("hidden");
+            gameActive = true;
+            resetAlerts();
+            fxDerrota.load();
+            fxRecorde.load();
+            bgMusic.play().catch(()=>{});
+            
+            cachacaCooldownFrames = Math.floor(Math.random() * (10800 - 5400)) + 5400; 
+            loop();
+        });
+
+        document.getElementById("pauseBtn").addEventListener("click", () => {
+            isPaused = true;
+            bgMusic.pause();
+            if(isInvincible && modo51EndingFrames === 0) fxModo51.pause();
+            gameUI.classList.add("hidden");
+            pauseScreen.classList.remove("hidden");
+        });
+
+        document.getElementById("resumeBtn").addEventListener("click", () => {
+            isPaused = false;
+            pauseScreen.classList.add("hidden");
+            gameUI.classList.remove("hidden");
+            if(isInvincible && modo51EndingFrames === 0) fxModo51.play().catch(()=>{});
+            else bgMusic.play().catch(()=>{});
+            loop(); 
+        });
+
+        document.getElementById("restartBtn").addEventListener("click", () => {
+            fxClick.play().catch(()=>{});
+            setTimeout(() => location.reload(), 200); 
+        });
+
+        function spawn() {
+            let safeLane = Math.floor(Math.random() * numLanes); 
+            let cachacaSpawned = false; 
+            for(let i=0; i<numLanes; i++) {
+                if(i === safeLane) {
+                    if(Math.random() > 0.4) entities.push({lane: i, y: -100, tipo: 'picanha'});
+                } else if(Math.random() > 0.4) {
+                    let tipo = 'picanha';
+                    if (cachacaCooldownFrames <= 0 && !isInvincible && !cachacaSpawned) {
+                        tipo = 'cachaca';
+                        cachacaSpawned = true;
+                        cachacaCooldownFrames = Math.floor(Math.random() * (10800 - 5400)) + 5400;
+                    } else if (Math.random() > 0.5) {
+                        tipo = 'bolsonaro';
+                    }
+                    entities.push({lane: i, y: -100, tipo: tipo});
+                }
+            }
+        }
+
+        function drawBackground() {
+            ctx.fillStyle = "#2b0000"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.shadowBlur = 15; ctx.shadowColor = "#ff0000"; ctx.fillStyle = "#ff0000";
+            ctx.fillRect(0, 0, 2, canvas.height); ctx.fillRect(canvas.width - 2, 0, 2, canvas.height);
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.2)"; ctx.lineWidth = 2;
+            for(let i = 0; i < 15; i++) {
+                let y = ((frame * (speed * 1.5)) + (i * (canvas.height/15))) % canvas.height;
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+            }
+            ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2; ctx.setLineDash([30, 30]);
+            ctx.lineDashOffset = -(Date.now() / 20) % 60;
+            for(let i=1; i<numLanes; i++) { 
+                ctx.beginPath(); ctx.moveTo(i*laneWidth, 0); ctx.lineTo(i*laneWidth, canvas.height); ctx.stroke(); 
+            }
+            ctx.setLineDash([]); 
+        }
+
+        function loop() {
+            if(!gameActive || isPaused) return;
+            
+            if (!isInvincible && cachacaCooldownFrames > 0) {
+                cachacaCooldownFrames--;
+            }
+
+            if (isInvincible) {
+                if (modo51EndingFrames === 0 && !isNaN(fxModo51.duration)) {
+                    let tempoRestante = fxModo51.duration - fxModo51.currentTime;
+                    if (tempoRestante <= 3.0 && tempoRestante > 2.0) {
+                        countdownAlert.innerText = "3"; countdownAlert.classList.remove("hidden");
+                    } else if (tempoRestante <= 2.0 && tempoRestante > 1.0) {
+                        countdownAlert.innerText = "2"; countdownAlert.classList.remove("hidden");
+                    } else if (tempoRestante <= 1.0 && tempoRestante > 0.0) {
+                        countdownAlert.innerText = "1"; countdownAlert.classList.remove("hidden");
+                    } else {
+                        countdownAlert.classList.add("hidden");
+                    }
+                }
+
+                if (fxModo51.ended && modo51EndingFrames === 0) {
+                    modo51EndingFrames = 120; 
+                    countdownAlert.classList.add("hidden"); 
+                    cachacaAlert.classList.add("hidden");
+                    multiplierDisplay.classList.add("hidden");
+                    warningAlert.classList.remove("hidden"); 
+                    bgMusic.play().catch(()=>{}); 
+                }
+
+                if (modo51EndingFrames > 0) {
+                    speed = 3.5 + (score / 60); 
+                    ctx.globalAlpha = (Math.floor(Date.now() / 50) % 2 === 0) ? 0.3 : 1.0; 
+                    
+                    modo51EndingFrames--;
+                    if (modo51EndingFrames <= 0) {
+                        isInvincible = false;
+                        ctx.globalAlpha = 1.0;
+                        warningAlert.classList.add("hidden"); 
+                    }
+                } else {
+                    speed = (3.5 + (score / 60)) * 1.4; 
+                    ctx.globalAlpha = (Math.floor(Date.now() / 100) % 2 === 0) ? 0.6 : 1.0;
+                }
+            } else {
+                speed = 3.5 + (score / 60);
+                ctx.globalAlpha = 1.0;
+            }
+
+            drawBackground();
+
+            let targetX = (player.lane * laneWidth) + (laneWidth/2) - (player.w/2);
+            player.x += (targetX - player.x) * 0.35;
+            
+            if (isInvincible) {
+                if(imgLula51.complete && imgLula51.naturalWidth !== 0) ctx.drawImage(imgLula51, player.x, player.y, player.w, player.h);
+            } else if (tempoAnimacaoComendo > 0) {
+                if(imgLulaComendo.complete && imgLulaComendo.naturalWidth !== 0) ctx.drawImage(imgLulaComendo, player.x, player.y, player.w, player.h);
+                else if(imgLula.complete && imgLula.naturalWidth !== 0) ctx.drawImage(imgLula, player.x, player.y, player.w, player.h);
+                tempoAnimacaoComendo--;
+            } else {
+                if(imgLula.complete && imgLula.naturalWidth !== 0) ctx.drawImage(imgLula, player.x, player.y, player.w, player.h);
+            }
+
+            ctx.globalAlpha = 1.0;
+            frame++;
+            
+            let currentSpawnDelay = Math.max(35, Math.floor(90 - (level * 2.5))); 
+            if(isInvincible && modo51EndingFrames === 0) currentSpawnDelay = Math.floor(currentSpawnDelay / 1.5);
+            
+            if(frame % currentSpawnDelay === 0) spawn();
+            
+            for(let i = entities.length - 1; i >= 0; i--) {
+                let ent = entities[i];
+                ent.y += speed;
+                let entX = (ent.lane * laneWidth) + (laneWidth/2) - 25;
+                
+                let img = (ent.tipo === 'picanha') ? imgPicanha : (ent.tipo === 'bolsonaro' ? imgBolsonaro : imgCachaca);
+                if(img.complete && img.naturalWidth !== 0) ctx.drawImage(img, entX, ent.y, 55, 55);
+
+                let hitPadding = 15;
+                if(player.x + hitPadding < entX + 50 && player.x + player.w - hitPadding > entX &&
+                   player.y + hitPadding < ent.y + 50 && player.y + player.h - hitPadding > ent.y) {
+                    
+                    if(ent.tipo === 'bolsonaro') {
+                        if(isInvincible) {
+                            score += 2; scoreDisplay.innerText = score;
+                            fxColeta.currentTime = 0; fxColeta.play().catch(()=>{});
+                            entities.splice(i, 1); continue; 
+                        }
+                        
+                        gameActive = false; 
+                        bgMusic.pause(); 
+                        fxModo51.pause();
+                        resetAlerts(); 
+                        
+                        gameOverScreen.classList.remove("hidden");
+                        document.getElementById("finalScore").innerText = "PONTOS: " + score;
+                        
+                        if(score > highScore && score > 0) {
+                            isRecordScreen = true;
+                            highScore = score;
+                            localStorage.setItem('picanhaHighscore', highScore);
+                            
+                            // MANDA PRO SERVIDOR ASSIM QUE BATE O RECORDE
+                            saveGlobalScore(highScore);
+                            
+                            deathMessage.innerHTML = "PARABÉNS PELO<br>RECORDE!";
+                            deathMessage.style.color = "#39ff14";
+                            
+                            lulaMessageContainer.classList.remove("hidden");
+                            skipContainer.classList.remove("hidden");
+                            skipContainer.style.background = `conic-gradient(#39ff14 0%, #333 0%)`; 
+                            
+                            restartBtn.classList.add("hidden");
+                            
+                            fxRecorde.currentTime = 0; 
+                            fxRecorde.play().catch(()=>{});
+
+                        } else {
+                            isRecordScreen = false;
+                            
+                            deathMessage.innerHTML = "PERDEU!<br><br>FAZ O L, PETISTA";
+                            deathMessage.style.color = "#ffffff";
+                            
+                            lulaMessageContainer.classList.add("hidden");
+                            skipContainer.classList.add("hidden");
+                            
+                            restartBtn.classList.remove("hidden");
+                            
+                            fxDerrota.currentTime = 0; 
+                            fxDerrota.play().catch(()=>{});
+                        }
+                        
+                        document.getElementById("bestScoreMsg").innerText = "RECORDE: " + highScore;
+                    } else if (ent.tipo === 'cachaca') {
+                        isInvincible = true;
+                        modo51EndingFrames = 0; 
+                        warningAlert.classList.add("hidden"); 
+                        cachacaAlert.classList.remove("hidden");
+                        multiplierDisplay.classList.remove("hidden"); 
+                        bgMusic.pause();
+                        fxModo51.currentTime = 0; fxModo51.play().catch(()=>{});
+                        entities.splice(i, 1);
+                    } else {
+                        if(isInvincible && modo51EndingFrames === 0) score += 2;
+                        else score += 1;
+                        
+                        scoreDisplay.innerText = score;
+                        fxColeta.currentTime = 0; fxColeta.play().catch(()=>{});
+                        tempoAnimacaoComendo = 12;
+                        level = Math.floor(score / 15) + 1;
+                        levelDisplay.innerText = level;
+                        entities.splice(i, 1);
+                    }
+                }
+                if(ent.y > canvas.height) entities.splice(i, 1);
+            }
+            if(!isPaused) requestAnimationFrame(loop);
+        }
+    </script>
+</body>
+</html>
